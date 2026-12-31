@@ -1,6 +1,6 @@
 # Fieldplot
 
-Fieldplot is a dependency-free TypeScript library for embedding interactive charts in a web page or an agent’s response. A figure is a plain object: a chart kind, its data, and optional settings. An agent can send that figure as JSON, and the host can render it with one call. The same interface takes you from a line of daily readings to a 3D basin you can orbit and cut open.
+Fieldplot is a dependency-free TypeScript library for interactive 2D charts and 3D surfaces. Tap an axis to find where a signal crosses a threshold, or slice through a layered surface to inspect what lies beneath. Both use the same API. Describe the figure with data and optional settings, then mount it in a web page.
 
 **[Download the interactive demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html)** and open the HTML in your browser. The gallery runs offline, including on a phone.
 
