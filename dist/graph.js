@@ -8,16 +8,12 @@ function declaration(kind) {
 export const graph = {
     bar: declaration("bar"),
     column: declaration("column"),
-    stackedBar: declaration("stackedBar"),
-    clusteredBar: declaration("clusteredBar"),
-    bar3d: declaration("bar3d"),
-    column3d: declaration("column3d"),
     scatter: declaration("scatter"),
-    scatter3d: declaration("scatter3d"),
     bubble: declaration("bubble"),
-    bubble3d: declaration("bubble3d"),
     box: declaration("box"),
     histogram: declaration("histogram"),
+    waterfall: declaration("waterfall"),
+    contour: declaration("contour"),
     heatmap: declaration("heatmap"),
     line: (data, options = {})=>({
             kind: "line",
@@ -34,22 +30,6 @@ export const graph = {
             data,
             options
         }),
-    areaStacked: (data, options = {})=>({
-            kind: "area",
-            data,
-            options: {
-                ...options,
-                mode: "stack"
-            }
-        }),
-    areaRatio: (data, options = {})=>({
-            kind: "area",
-            data,
-            options: {
-                ...options,
-                mode: "share"
-            }
-        }),
     wireframe: (data, options = {})=>({
             kind: "wireframe",
             data,
@@ -62,8 +42,17 @@ export const graph = {
         })
 };
 export async function mount(host, spec) {
+    if (!Object.hasOwn(graph, spec.kind)) spec = (await import("./legacy-figure.js")).upgradeFigure(spec);
+    if (spec.options?.mode === "share") spec = {
+        ...spec,
+        options: {
+            ...spec.options,
+            mode: "ratio"
+        }
+    };
     switch(spec.kind){
         case "line":
+            if ("series" in spec.data) return (await import("./multi-line.js")).mountMultiLine(host, spec.data, spec.options);
             return (await import("./line.js")).mountLine(host, spec.data, spec.options);
         case "pie":
         case "area":

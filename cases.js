@@ -40,7 +40,7 @@ export const cases = [
     name: "Area ratio",
     kind: "Area ratio",
     unit: "3 series · 48 samples",
-    make: () => graph.areaRatio(generation),
+    make: () => graph.area(generation, { mode: "ratio" }),
   },
   {
     name: "Fine-line relief",
@@ -206,13 +206,13 @@ cases.push(
     name: "Regional bars in 3D",
     kind: "3D bar",
     unit: "2 × 4 bars",
-    make: () => graph.bar3d(regionalSales),
+    make: () => graph.bar(regionalSales, { dimensions: 3 }),
   },
   {
     name: "Regional columns in 3D",
     kind: "3D column",
     unit: "2 × 4 columns",
-    make: () => graph.column3d(regionalSales),
+    make: () => graph.column(regionalSales, { dimensions: 3 }),
   },
   {
     name: "Paired readings",
@@ -224,7 +224,7 @@ cases.push(
     name: "Spatial readings",
     kind: "3D scatter",
     unit: "12 observations",
-    make: () => graph.scatter3d({ x, y, z }),
+    make: () => graph.scatter({ x, y, z }, { dimensions: 3 }),
   },
   {
     name: "Weighted readings",
@@ -236,7 +236,7 @@ cases.push(
     name: "Weighted spatial readings",
     kind: "3D bubble",
     unit: "Area by size",
-    make: () => graph.bubble3d({ x, y, z, size }),
+    make: () => graph.bubble({ x, y, z, size }, { dimensions: 3 }),
   },
   {
     name: "Run distributions",
@@ -266,7 +266,7 @@ cases.push(
     name: "Stacked area",
     kind: "Stacked area",
     unit: "3 series · 48 samples",
-    make: () => graph.areaStacked(generation),
+    make: () => graph.area(generation, { mode: "stack" }),
   },
   {
     name: "Stacked columns",
@@ -284,12 +284,55 @@ cases.push(
     name: "Stacked 3D bars",
     kind: "3D bar",
     unit: "2 regions",
-    make: () => graph.bar3d(regionalSales, { mode: "stack" }),
+    make: () => graph.bar(regionalSales, { dimensions: 3, mode: "stack" }),
   },
   {
     name: "Stacked 3D columns",
     kind: "3D column",
     unit: "2 regions",
-    make: () => graph.column3d(regionalSales, { mode: "stack" }),
+    make: () => graph.column(regionalSales, { dimensions: 3, mode: "stack" }),
+  },
+);
+
+const forecast = {
+  x: [1, 2, 3, 4, 5, 6, 7, 8],
+  series: [
+    { name: "Observed", values: [20, 23, 22, 27, 25, 29, 31, 30] },
+    {
+      name: "Forecast",
+      values: [21, 22, 24, 24, 27, 28, 29, 32],
+      band: {
+        low: [19, 20, 22, 21, 24, 25, 25, 28],
+        high: [23, 24, 26, 27, 30, 31, 33, 36],
+      },
+    },
+  ],
+};
+const relief = Array.from({ length: 45 }, (_, j) =>
+  Array.from({ length: 45 }, (_, i) => wave(i / 22 - 1, j / 22 - 1)),
+);
+const changes = {
+  start: 80,
+  labels: ["Sales", "Returns", "Freight", "Renewals"],
+  values: [32, -12, -7, 19],
+};
+cases.push(
+  {
+    name: "Observed and forecast",
+    kind: "Line",
+    unit: "2 series · forecast interval",
+    make: () => graph.line(forecast),
+  },
+  {
+    name: "Contour relief",
+    kind: "Contour",
+    unit: "45 × 45 elevations",
+    make: () => graph.contour(relief),
+  },
+  {
+    name: "Balance changes",
+    kind: "Waterfall",
+    unit: "4 changes",
+    make: () => graph.waterfall(changes),
   },
 );

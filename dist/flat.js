@@ -23,7 +23,7 @@ export function mountFlat(host, kind, data, o) {
     if (pie && !sum) throw Error("Pie total is zero");
     let high = 0;
     for (const v of totals)high = Math.max(v, high);
-    const share = o.mode === "share", xs = scale(x[0], x[n - 1], o.x), ys = scale(0, share ? 1 : high, o.y);
+    const share = o.mode === "ratio", xs = scale(x[0], x[n - 1], o.x), ys = scale(0, share ? 1 : high, o.y);
     const theme = resolvePalette(o), { root, canvas, show, pin, unpin, onTap, pinnedAt, transformPin, movePin } = shell(host, theme), ctx = canvas.getContext("2d"), stats = {
         frames: 0,
         uploads: 0

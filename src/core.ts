@@ -3,11 +3,13 @@ export type Vec = readonly number[] | Float32Array | Float64Array;
 export type Grid = readonly Vec[];
 export type Axis = { min?: number; max?: number; scale?: "linear" | "log" };
 export type Options = {
+  levels?: readonly number[];
   bins?: number;
   z?: Axis;
   x?: Axis;
   y?: Axis;
-  mode?: "stack" | "share" | "cluster";
+  dimensions?: 2 | 3;
+  mode?: "stack" | "ratio" | "cluster";
   palette?: readonly string[];
   /** Legacy accents-only option. */
   colors?: string[];
@@ -16,12 +18,16 @@ export type Options = {
 };
 export type Series<T> = { name: string; values: T };
 export type Lines = Vec | { x?: Vec; y: Vec };
+export type MultiLine = {
+  x?: Vec;
+  series: (Series<Vec> & { band?: { low: Vec; high: Vec } })[];
+};
 export type Areas = { x?: Vec; series: Series<Vec>[] };
 export type Surfaces = Grid | { x?: Vec; y?: Vec; series: Series<Grid>[] };
 export type Pie = { labels: string[]; values: Vec };
 export type Figure =
   | MarkFigure
-  | { kind: "line"; data: Lines; options: Options }
+  | { kind: "line"; data: Lines | MultiLine; options: Options }
   | { kind: "pie"; data: Pie; options: Options }
   | { kind: "area"; data: Areas | Vec; options: Options }
   | { kind: "wireframe" | "volume"; data: Surfaces; options: Options };

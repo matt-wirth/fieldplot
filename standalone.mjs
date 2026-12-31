@@ -2,12 +2,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { posix } from "node:path";
 const modules = [
   "dist/core.js","dist/zoom.js",
-  "dist/line.js",
+  "dist/line.js", "dist/multi-line.js",
   "dist/intercepts.js",
   "dist/flat.js",
   "dist/marks-data.js", "dist/marks.js",
   "dist/spatial.js",
-  "dist/graph.js",
+  "dist/graph.js", "dist/legacy-figure.js",
   "cases.js",
   "demo.js",
 ];

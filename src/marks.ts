@@ -64,16 +64,10 @@ export function mountMarks(host: HTMLElement, spec: MarkFigure) {
   function axes() {
     ctx.font = "11px system-ui";
     ctx.lineWidth = 1;
-    const categoryX = ["column", "column3d", "box", "heatmap"].includes(
+    const categoryX = ["column", "box", "heatmap", "waterfall"].includes(
       spec.kind,
     );
-    const categoryY = [
-      "bar",
-      "bar3d",
-      "stackedBar",
-      "clusteredBar",
-      "heatmap",
-    ].includes(spec.kind);
+    const categoryY = ["bar", "heatmap"].includes(spec.kind);
     scene.axes.forEach((labels, axis) => {
       if (!labels.length) return;
       const point = (t: number): Point => [
@@ -186,7 +180,11 @@ export function mountMarks(host: HTMLElement, spec: MarkFigure) {
         }
       } else {
         const path = new Path2D();
-        if (m.shape === "dot") path.arc(a[0], a[1], m.radius!, 0, 2 * Math.PI);
+        if (m.shape === "segment") {
+          path.moveTo(a[0], a[1]);
+          path.lineTo(b[0], b[1]);
+        } else if (m.shape === "dot")
+          path.arc(a[0], a[1], m.radius!, 0, 2 * Math.PI);
         else if (m.shape === "box") {
           const ys = m.quartiles!.map((v) => project([0, v, 0])[1]);
           const mid = (a[0] + b[0]) / 2;
@@ -208,7 +206,11 @@ export function mountMarks(host: HTMLElement, spec: MarkFigure) {
     for (const f of faces) {
       ctx.globalAlpha = focus === null || focus === f.mark.group ? 1 : 0.35;
       ctx.fillStyle = f.color;
-      ctx.fill(f.path);
+      if (f.mark.shape === "segment") {
+        ctx.strokeStyle = f.mark.connector ? theme.grid : f.color;
+        ctx.lineWidth = f.mark.connector ? 1 : 1.8;
+        ctx.stroke(f.path);
+      } else ctx.fill(f.path);
       if (
         f.mark.shape === "dot" ||
         (f.mark.shape === "rect" && spec.kind === "histogram")
@@ -254,6 +256,12 @@ export function mountMarks(host: HTMLElement, spec: MarkFigure) {
     try {
       for (let i = faces.length - 1; i >= 0; i--) {
         const face = faces[i];
+        if (face.mark.shape === "segment") {
+          if (face.mark.connector) continue;
+          ctx.lineWidth = 10;
+          ctx.lineCap = "round";
+          if (ctx.isPointInStroke(face.path, x, y)) return face.mark;
+        }
         if (ctx.isPointInPath(face.path, x, y)) return face.mark;
       }
     } finally {

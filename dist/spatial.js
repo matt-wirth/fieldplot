@@ -76,7 +76,7 @@ if(mesh==2){float a=1.-smoothstep(.15,.85,edge);ink=mix(fill*light,mix(fill*.48,
 else{ink=mix(fill*light,color,1.-smoothstep(.3,1.1,edge));}}
 pixel=vec4(ink,1);}`;
 export function mountSpatial(host, kind, data, o) {
-    const wire = kind === "wireframe", share = o.mode === "share", ss = "series" in data ? data.series : [
+    const wire = kind === "wireframe", share = o.mode === "ratio", ss = "series" in data ? data.series : [
         {
             name: "Height",
             values: data

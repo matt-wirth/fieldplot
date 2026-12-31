@@ -76,6 +76,48 @@ export function nearest(x, v) {
     }
     return a && v - x[a - 1] < x[a] - v ? a - 1 : a;
 }
+export function linePath(ctx, x, values, xs, ys, w, h) {
+    ctx.beginPath();
+    let started = false, last = -1, min = -1, max = -1, end = -1, count = 0;
+    function emit(i) {
+        const px = 48 + xs.pos(x[i]) * (w - 64), py = h - 28 - ys.pos(values[i]) * (h - 43);
+        if (started) ctx.lineTo(px, py);
+        else ctx.moveTo(px, py);
+        started = true;
+        count++;
+    }
+    function flush() {
+        if (end < 0) return;
+        for (const i of new Set([
+            Math.min(min, max),
+            Math.max(min, max),
+            end
+        ]))emit(i);
+        end = -1;
+    }
+    const first = Math.max(0, nearest(x, xs.val(0)) - 1), endIndex = Math.min(x.length, nearest(x, xs.val(1)) + 2);
+    for(let i = first; i < endIndex; i++){
+        if (Number.isNaN(values[i])) {
+            flush();
+            started = false;
+            last = -1;
+            continue;
+        }
+        const col = Math.floor(xs.pos(x[i]) * (w - 64));
+        if (end < 0 || col !== last) {
+            flush();
+            emit(i);
+            min = max = i;
+            last = col;
+        } else {
+            if (values[i] < values[min]) min = i;
+            if (values[i] > values[max]) max = i;
+        }
+        end = i;
+    }
+    flush();
+    return count;
+}
 export function mountLine(host, data, o = {}) {
     const values = "y" in data ? data.y : data, x = coords("y" in data ? data.x : undefined, values.length);
     if (!values.length) throw Error("Line needs samples");
@@ -104,45 +146,7 @@ export function mountLine(host, data, o = {}) {
         ctx.beginPath();
         ctx.rect(48, 15, w - 64, h - 43);
         ctx.clip();
-        ctx.beginPath();
-        let started = false, last = -1, min = -1, max = -1, end = -1, count = 0;
-        function emit(i) {
-            const px = 48 + xs.pos(x[i]) * (w - 64), py = h - 28 - ys.pos(values[i]) * (h - 43);
-            if (started) ctx.lineTo(px, py);
-            else ctx.moveTo(px, py);
-            started = true;
-            count++;
-        }
-        function flush() {
-            if (end < 0) return;
-            for (const i of new Set([
-                Math.min(min, max),
-                Math.max(min, max),
-                end
-            ]))emit(i);
-            end = -1;
-        }
-        const first = Math.max(0, nearest(x, xs.val(0)) - 1), endIndex = Math.min(x.length, nearest(x, xs.val(1)) + 2);
-        for(let i = first; i < endIndex; i++){
-            if (Number.isNaN(values[i])) {
-                flush();
-                started = false;
-                last = -1;
-                continue;
-            }
-            const col = Math.floor(xs.pos(x[i]) * (w - 64));
-            if (end < 0 || col !== last) {
-                flush();
-                emit(i);
-                min = max = i;
-                last = col;
-            } else {
-                if (values[i] < values[min]) min = i;
-                if (values[i] > values[max]) max = i;
-            }
-            end = i;
-        }
-        flush();
+        const count = linePath(ctx, x, values, xs, ys, w, h);
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.8;
         ctx.stroke();

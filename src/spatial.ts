@@ -92,7 +92,7 @@ export function mountSpatial(
   o: Options,
 ) {
   const wire = kind === "wireframe",
-    share = o.mode === "share",
+    share = o.mode === "ratio",
     ss =
       "series" in data
         ? data.series

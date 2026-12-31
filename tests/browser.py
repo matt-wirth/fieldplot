@@ -11,14 +11,14 @@ with sync_playwright() as pw:
  page.goto('http://localhost:8080')
  page.wait_for_function("document.querySelector('#metrics').textContent.includes('vertices')")
  paths=page.evaluate("performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname)")
- assert not set(paths).intersection({'/dist/spatial.js','/dist/flat.js','/dist/marks.js','/dist/marks-data.js'})
+ assert not set(paths).intersection({'/dist/spatial.js','/dist/flat.js','/dist/marks.js','/dist/marks-data.js','/dist/multi-line.js','/dist/legacy-figure.js'})
  for i in range(7):
   page.locator('nav button').nth(i).click()
   page.wait_for_function("document.querySelector('#plot canvas')?.width>0 && !['Preparing…',''].includes(document.querySelector('#metrics').textContent)")
   assert page.locator('#plot canvas').count()==1
  page.locator('nav button').nth(4).click()
  page.locator('#slice').fill('50')
- page.locator('#mode').select_option('share')
+ page.locator('#mode').select_option('ratio')
  page.wait_for_function("document.querySelector('#metrics').textContent.includes('triangles')")
  page.locator('nav button').first.click()
  result=page.evaluate("""async()=>{
@@ -47,7 +47,7 @@ with sync_playwright() as pw:
  const idle=h.stats.frames;await raf();await raf();if(idle!==h.stats.frames)throw Error('Idle redraw');h.dispose();if(host.childElementCount)throw Error('Disposal failed');results.push(entry)}
  const line=await mount(host,graph.line([1,10,100],{y:{scale:'log'}}));await raf();line.dispose();
  let rejected=false;try{await mount(host,graph.line([1,0],{y:{scale:'log'}}))}catch{rejected=true}if(!rejected)throw Error('Invalid log domain');
- const area=await mount(host,graph.area({series:[{name:'A',values:[1,0,1]},{name:'B',values:[1,0,1]}]},{mode:'share'}));await raf();if(host.querySelector('canvas').getContext('2d').getImageData(336,100,1,1).data[3])throw Error('Zero-total gap filled');area.dispose();
+ const area=await mount(host,graph.area({series:[{name:'A',values:[1,0,1]},{name:'B',values:[1,0,1]}]},{mode:'ratio'}));await raf();if(host.querySelector('canvas').getContext('2d').getImageData(336,100,1,1).data[3])throw Error('Zero-total gap filled');area.dispose();
  const simple=await mount(host,graph.volume({series:[{name:'A',values:[[1,1],[1,1]]},{name:'B',values:[[3,3],[3,3]]}]}));await raf();
  let top=false,side=false;for(let y=100;y<300;y+=5)for(let x=180;x<460;x+=5){const v=simple.pick(x,y);if(v.includes('A  1.00  (25.0%)')&&v.includes('B  3.00'))top=true;if(v.includes('B  3.00')&&!v.includes('A  1.00'))side=true}
  if(!top||!side)throw Error('Incorrect top/wall values');simple.dispose();

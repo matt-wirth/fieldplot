@@ -1,21 +1,18 @@
+import { coords } from "./core.js";
 import type { Axis, Grid, Options, Pie, Series, Vec } from "./core.js";
 
 type Groups = { labels?: string[]; series: Series<Vec>[] };
-type XY = { x: Vec; y: Vec };
+type XY = { x: Vec; y: Vec; z?: Vec };
 export type Inputs = {
   bar: Pie | Groups;
   column: Pie | Groups;
-  stackedBar: Groups;
-  clusteredBar: Groups;
-  bar3d: Groups;
-  column3d: Groups;
   scatter: XY;
-  scatter3d: XY & { z: Vec };
   bubble: XY & { size: Vec };
-  bubble3d: XY & { z: Vec; size: Vec };
   histogram: Vec;
   box: { series: Series<Vec>[] };
   heatmap: Grid;
+  contour: Grid | { x?: Vec; y?: Vec; values: Grid };
+  waterfall: { start?: number; labels: string[]; values: Vec };
 };
 export type MarkKind = keyof Inputs;
 export type MarkFigure = {
@@ -27,7 +24,8 @@ export type Mark = {
   b: Point;
   group: number;
   label: string;
-  shape: "rect" | "dot" | "block" | "box";
+  shape: "rect" | "dot" | "block" | "box" | "segment";
+  connector?: boolean;
   radius?: number;
   shade?: number;
   quartiles?: [number, number, number];
@@ -90,7 +88,7 @@ export function makeScene(spec: MarkFigure): Scene {
   const { kind, options } = spec;
   const marks: Mark[] = [],
     axes: string[][] = [[], [], []];
-  const spatial = kind.endsWith("3d");
+  const spatial = options.dimensions === 3;
   let groups: string[] = [];
   function mark(
     shape: Mark["shape"],
@@ -103,16 +101,13 @@ export function makeScene(spec: MarkFigure): Scene {
     marks.push(m);
     return m;
   }
-  if (
-    spec.kind === "scatter" ||
-    spec.kind === "scatter3d" ||
-    spec.kind === "bubble" ||
-    spec.kind === "bubble3d"
-  ) {
+  if (spec.kind === "scatter" || spec.kind === "bubble") {
     const d = spec.data,
       n = d.x.length;
     paired(d.y, n);
-    const z = "z" in d ? d.z : undefined,
+    if (spatial !== (d.z !== undefined))
+      throw Error("3D points require dimensions: 3 and z coordinates");
+    const z = d.z,
       sizes = "size" in d ? d.size : undefined;
     if (z) paired(z, n);
     if (sizes) paired(sizes, n);
@@ -142,6 +137,115 @@ export function makeScene(spec: MarkFigure): Scene {
           (sizes ? ` · size ${fmt(sizes[i])}` : ""),
       );
       m.radius = sizes ? 18 * Math.sqrt(sizes[i] / maxSize) : 4;
+    }
+  } else if (spec.kind === "waterfall") {
+    const { labels, values } = spec.data;
+    paired(values, labels.length);
+    let running = finite(spec.data.start ?? 0);
+    const totals = [running];
+    for (const delta of values)
+      totals.push((running = finite(running + delta)));
+    const y = scale(extent(totals, true), options.y);
+    const count = totals.length + 1;
+    axes[0] = ["Start", ...labels, "End"];
+    axes[1] = y.ticks;
+    groups = ["Total", "Increase", "Decrease"];
+    for (let i = 0; i < count; i++) {
+      const total = i === 0 || i === count - 1;
+      const end = totals[Math.min(i, totals.length - 1)];
+      const start = total ? 0 : totals[i - 1];
+      const group = total ? 0 : end >= start ? 1 : 2;
+      const label = total
+        ? axes[0][i] + " · " + fmt(end)
+        : axes[0][i] +
+          " · change " +
+          fmt(values[i - 1]) +
+          " · total " +
+          fmt(end);
+      mark(
+        "rect",
+        p((i + 0.12) / count, y.at(start)),
+        p((i + 0.88) / count, y.at(end)),
+        group,
+        label,
+      );
+      if (i < count - 1)
+        mark(
+          "segment",
+          p((i + 0.88) / count, y.at(end)),
+          p((i + 1.12) / count, y.at(end)),
+          group,
+          label,
+        ).connector = true;
+    }
+  } else if (spec.kind === "contour") {
+    const d = spec.data,
+      coordinates =
+        "values" in d && typeof d.values !== "function"
+          ? (d as { values: Grid; x?: Vec; y?: Vec })
+          : undefined;
+    const grid = coordinates?.values ?? (d as Grid);
+    const rows = grid.length,
+      cols = grid[0]?.length;
+    if (rows < 2 || cols < 2)
+      throw Error("Contours need at least a 2 × 2 grid");
+    const x = coords(coordinates?.x, cols),
+      y = coords(coordinates?.y, rows);
+    const xs = scale([x[0], x[cols - 1]], options.x),
+      ys = scale([y[0], y[rows - 1]], options.y);
+    axes[0] = xs.ticks;
+    axes[1] = ys.ticks;
+    let lo = Infinity,
+      hi = -Infinity;
+    for (const row of grid) {
+      if (row.length !== cols) throw Error("Expected a rectangular grid");
+      for (const v of row)
+        if (!Number.isNaN(v)) {
+          finite(v);
+          lo = Math.min(lo, v);
+          hi = Math.max(hi, v);
+        }
+    }
+    if (!Number.isFinite(lo)) throw Error("No finite elevations");
+    const levels =
+      options.levels ??
+      (lo === hi
+        ? []
+        : Array.from({ length: 8 }, (_, i) => lo + ((hi - lo) * (i + 1)) / 9));
+    for (let k = 0; k < levels.length; k++) {
+      const level = finite(levels[k]);
+      if (k && level <= levels[k - 1]) throw Error("Levels must be increasing");
+      const label = "Elevation " + fmt(level);
+      groups.push(label);
+      for (let j = 0; j < rows - 1; j++)
+        for (let i = 0; i < cols - 1; i++) {
+          const v = [
+            grid[j][i],
+            grid[j][i + 1],
+            grid[j + 1][i + 1],
+            grid[j + 1][i],
+          ];
+          if (v.some(Number.isNaN)) continue;
+          const hits: Point[] = [];
+          for (let a = 0; a < 4; a++) {
+            const b = (a + 1) % 4;
+            if (v[a] >= level === v[b] >= level) continue;
+            const t = (level - v[a]) / (v[b] - v[a]);
+            const ax = x[i + Number(a === 1 || a === 2)],
+              bx = x[i + Number(b === 1 || b === 2)];
+            const ay = y[j + Number(a >= 2)],
+              by = y[j + Number(b >= 2)];
+            hits.push(p(xs.at(ax + t * (bx - ax)), ys.at(ay + t * (by - ay))));
+          }
+          // Asymptotic decider for cells with four edge crossings.
+          if (
+            hits.length === 4 &&
+            (v[0] - level) * (v[2] - level) < (v[1] - level) * (v[3] - level)
+          )
+            hits.push(hits.shift()!);
+          for (let a = 0; a < hits.length; a += 2)
+            mark("segment", hits[a], hits[a + 1], k, label);
+        }
     }
   } else if (spec.kind === "heatmap") {
     const grid = spec.data,
@@ -243,9 +347,7 @@ export function makeScene(spec: MarkFigure): Scene {
     const labels = d.labels ?? Array.from({ length: n }, (_, i) => String(i));
     if (labels.length !== n) throw Error("Category and value lengths differ");
     groups = single ? labels : series.map((s) => s.name);
-    const stack =
-      kind === "stackedBar" ||
-      (kind !== "clusteredBar" && options.mode === "stack");
+    const stack = options.mode === "stack";
     const cluster = !stack && !spatial && series.length > 1;
     const neg = new Float64Array(n),
       pos = new Float64Array(n);
@@ -261,15 +363,11 @@ export function makeScene(spec: MarkFigure): Scene {
     }
     neg.fill(0);
     pos.fill(0);
-    const horizontal =
-      kind === "bar" ||
-      kind === "bar3d" ||
-      kind === "stackedBar" ||
-      kind === "clusteredBar";
+    const horizontal = kind === "bar";
     const value = scale([lo, hi], horizontal ? options.x : options.y);
     axes[horizontal ? 0 : 1] = value.ticks;
     axes[horizontal ? 1 : 0] = labels;
-    if (spatial && !stack) axes[2] = groups;
+    if (spatial && !stack && !single) axes[2] = groups;
     series.forEach((s, j) =>
       s.values.forEach((v, i) => {
         const acc = v < 0 ? neg : pos;

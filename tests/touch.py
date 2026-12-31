@@ -185,6 +185,18 @@ with sync_playwright() as pw:
         return canvas.evaluate("""(c,i)=>{const a=(i+.5)*2*Math.PI/7-Math.PI/2,r=.25*Math.min(c.width,c.height);return [...c.getContext('2d').getImageData(c.width/2+r*Math.cos(a),c.height/2+r*Math.sin(a),1,1).data]}""",index)
     assert slice_pixel(5)==[114,203,183,255] and 152<=slice_pixel(0)[3]<=154
     assert page.locator("#plot canvas").evaluate("c=>getComputedStyle(c.parentElement).backgroundColor")=="rgb(24, 38, 45)"
+    example("Observed and forecast")
+    w,h=dims()
+    tap(48+(w-64)*3/7,h/2)
+    assert [line.split() for line in readout.inner_text().splitlines()]==[["x","4"],["Observed","27"],["Forecast","24","[21,","27]"]], readout.inner_text()
+    legend("Forecast").tap()
+    assert legend("Forecast").get_attribute("aria-pressed")=="true"
+    example("Contour relief")
+    page.locator("#legend button").nth(3).tap()
+    assert "Elevation" in readout.inner_text()
+    example("Balance changes")
+    legend("Decrease").tap()
+    assert "Returns" in readout.inner_text() and "total 100" in readout.inner_text()
     assert not errors,errors
     print("Passed offline phone touch interactions: line, axes, pie, area, volume, legend toggles, pinning, clear, orbit")
     browser.close()
