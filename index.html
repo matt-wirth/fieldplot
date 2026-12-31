@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fieldplot · Rendering lab</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <b><span class="glyph">∿</span> Fieldplot</b><span>Rendering lab · 0.2.7</span>
+    </header>
+    <main>
+      <nav aria-label="Chart examples">
+        <h2>Specimens</h2>
+        <div id="list"></div>
+      </nav>
+      <article>
+        <div class="heading">
+          <div>
+            <small id="kind"></small>
+            <h1 id="title"></h1>
+          </div>
+          <span id="unit"></span>
+        </div>
+        <div id="plot" aria-label="Interactive chart"></div>
+        <div id="zoom-controls" role="group" aria-label="Chart zoom">
+          <button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-level">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-reset">Reset zoom</button>
+        </div><div id="legend"></div>
+        <div id="relief-controls" hidden>
+          <label>Surface color <select id="surface-color"><option value="elevation">Elevation</option><option value="monochrome">Monochrome</option></select></label>
+          <div id="elevation-key" aria-label="Elevation scale"><span>Height</span><output id="height-min"></output><i id="height-ramp"></i><output id="height-max"></output></div>
+        </div>
+        <div id="controls" hidden>
+          <label
+            >Section
+            <input
+              id="slice"
+              type="range"
+              min="2"
+              max="100"
+              value="100"
+            /><output id="position">100%</output></label
+          ><label id="modeLabel"
+            >Stack
+            <select id="mode">
+              <option value="stack">Absolute</option>
+              <option value="share">Share</option>
+            </select></label
+          ><label id="resLabel"
+            >Detail
+            <select id="detail">
+              <option value="160">Preview</option>
+              <option value="512">Full grid</option>
+            </select></label
+          >
+        </div>
+        <div id="timing" hidden>
+          <button id="bench">Measure orbit</button>
+          <output id="result"></output>
+        </div>
+        <footer><span id="help"></span><output id="metrics"></output></footer>
+      <details id="diagnostics"><summary>Interaction details</summary><pre id="trace">Waiting for input…</pre></details></article>
+    </main>
+    <script>
+      // This local trace also works if the gallery module fails during startup.
+      (() => {
+        const log = [];
+        const trace = document.getElementById("trace");
+        function record(text) {
+          log.push(text); if (log.length > 10) log.shift();
+          trace.textContent = "Fieldplot 0.2.7 · " + location.protocol + "\n" + log.join("\n");
+        }
+        for (const name of ["pointerdown","pointerup","pointercancel","touchend","click"]) {
+          document.addEventListener(name,event=>{
+            const target = event.target.closest("#legend button, #plot canvas");
+            if (!target) return;
+            const contact = event.changedTouches?.[0] ?? event;
+            const rect = target.getBoundingClientRect();
+            const point = target.tagName === "CANVAS" && Number.isFinite(contact.clientX)
+              ? " (" + Math.round((contact.clientX-rect.left)*target.clientWidth/rect.width) + ", " +
+                Math.round((contact.clientY-rect.top)*target.clientHeight/rect.height) + ") / " +
+                target.clientWidth + "×" + target.clientHeight : "";
+            record(event.type+" · "+(target.textContent || "chart")+point);
+          },{capture:true,passive:true});
+        }
+        document.addEventListener("fieldplot-state",e=>record(e.detail));
+        addEventListener("error",e=>record("Error · "+e.message));
+        addEventListener("unhandledrejection",e=>record("Error · "+String(e.reason)));
+      })();
+    </script>
+    <script type="module" src="demo.js"></script>
+  </body>
+</html>
