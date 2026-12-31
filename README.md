@@ -1,97 +1,51 @@
 # Fieldplot
 
-A dependency-free TypeScript library for interactive charts and 3D height fields. Describe a figure with plain data, mount it in an element, and inspect it with a mouse or touchscreen.
+Fieldplot is a dependency-free TypeScript library for embedding interactive charts in a web page or an agent’s response. A figure is a plain object: a chart kind, its data, and optional settings. An agent can send that figure as JSON, and the host can render it with one call. The same interface takes you from a line of daily readings to a 3D basin you can orbit and cut open.
 
-**[Download the interactive demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html)** · [Browse the demo source](https://github.com/matt-wirth/fieldplot/blob/main/demo.js)
+**[Download the interactive demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html)** and open the HTML in your browser. The gallery runs offline, including on a phone.
 
-Open the downloaded HTML in a browser. Tap a value to pin it, tap a legend entry to highlight a series, or drag a 3D surface to orbit.
+![Fine-line relief rotating to reveal the shape of an elevation-colored wireframe](docs/relief-preview.gif)
 
-![Orbiting the Fine-line relief example, with elevation colors and a wire mesh](docs/relief-preview.gif)
+## From data to an explorable chart
 
-## Run locally
+Give the host element a height. For a line, an array of readings is enough: Fieldplot uses the sample indices for x and fits the axes to the data.
 
-From the repository directory:
+```html
+<div id="signal" style="height: 18rem"></div>
+<script type="module">
+  import { graph, mount } from "./dist/graph.js";
 
-```sh
-npm start
+  const signal = graph.line([18, 19, 17, 23, 28, 26]);
+  const chart = await mount(document.querySelector("#signal"), signal);
+  // Call chart.dispose() when removing the chart.
+</script>
 ```
 
-Open http://localhost:8080. The server binds all interfaces for testing from another device on your LAN. Prebuilt JavaScript is included. After editing source or gallery files, run `npm run build` with Node 24 or newer and commit the regenerated `dist/` and `Fieldplot-UAT.html` alongside your changes.
+Tap a point to pin its value. Tap the bottom axis to read the line between samples, or tap the left axis to find where the line crosses a threshold. Those interactions come with the chart.
 
-## Embed a chart
-
-Give the host element an explicit height. Mount returns a handle with request(), dispose(), and diagnostic counters. Spatial handles also expose orbit(deltaYaw, deltaPitch), pick(pixelX, pixelY), and setSection(fraction). Angles are radians, pixels are relative to the plot, and a section retains rows from the lowest y coordinate through the chosen grid row.
+When the data has another dimension, the declaration follows its shape. A wireframe takes a rectangular grid of heights, one row per y coordinate. A volume takes named grids of layer thicknesses. For example, these two layers share the same four sample locations:
 
 ```js
-import { graph, mount } from "./dist/graph.js";
-
-const figure = graph.line({ x: [1, 2, 4], y: [18, 24, 21] }, {
-  y: { min: 10, max: 45 }, palette: ["#fbfcf6", "#1b3332", "#27685f"]
-});
-const chart = await mount(document.querySelector("#plot"), figure);
-// On unmount:
-chart.dispose();
+const basin = graph.volume({
+  series: [
+    { name: "Basalt", values: [[4, 3], [2, 4]] },
+    { name: "Shale",  values: [[1, 2], [3, 1]] },
+  ],
+}, { mode: "stack" });
 ```
 
-For a synchronous line-only entry point use mountLine(element, data, options) from dist/line.js. The graph namespace produces declarations; plain arrays and objects can travel as JSON. Typed arrays are in-process inputs. A surface can be a rectangular array of rows or an object with optional x/y coordinates and named series of grids. Each grid uses values[yIndex][xIndex]. Coordinates are strictly increasing. Spatial charts use linear axes. Line and area expose axis overrides. Stack and share use nonnegative layer thicknesses; a single wireframe also supports signed heights. NaN represents a gap in a line or a hole in a surface. NaN is an in-process convention and needs an explicit encoding before JSON transport.
+Stack mode shows total thickness. Switch to `mode: "share"` to see how much each layer contributes at each location. In the gallery’s **Layered basin**, move **Section** halfway across and drag to orbit. The exposed face lets you inspect a layer that would otherwise be buried.
 
-## Palette
+## What stays small
 
-Use `palette: [background, foreground, ...accents]`. Every slot accepts a six-digit hex string. Omit the array or use an empty array for the default theme. A lone background selects black or white foreground by contrast. Two slots set paper and ink and use the built-in accents. A supplied foreground is always respected.
+- **Load just the renderer you use.** Lines, pies, and areas use Canvas 2D. Mounting a line never loads the WebGL renderer. A line-only embed can import `mountLine` directly from `./dist/line.js`.
+- **Keep spikes visible in dense traces.** The line renderer retains extrema within each pixel column. Open **Impulse trace** to see a single-sample spike among a million readings.
+- **Reuse geometry while orbiting.** The 3D renderer keeps the mesh on the GPU and updates the camera as you drag. A coarser preview can smooth away narrow features. The gallery lets you compare it with the full grid on the same eight-layer dataset.
 
-The first accent colors a line. Pie slices, stacked areas and volume layers take accents in declaration order. If categories outnumber accents, only the accents repeat. Seven categories and five accents map to A, B, C, D, E, A, B. Selection and legend entries use category indices independently of color. Axes, labels, and wire lines use foreground. Grid and axis-band colors are mixed from foreground and background.
+## Defaults and overrides
 
-Elevation interpolates evenly through **all** supplied accents from low to high. A single accent produces a light tint, the accent itself, and a dark shade. Without explicit accents, relief uses its default terrain ramp. The elevation key shows the same stops as the shader. Legacy `colors` remains an accents-only option, including the existing wire-ink override. If both options are supplied, `palette` takes precedence.
+Axes fit the data by default. Pass options such as `{ y: { min: 10, max: 45 } }` when several line charts need a common scale. Wireframes color by elevation by default, so ridges and depressions are visible before you move the camera.
 
-## Try these cases
+Themes use `palette: [background, foreground, ...accents]`. Omit it for the default theme. Categories take accents in order and cycle only when they run out. Elevation instead blends through the accents from low to high.
 
-| Example | What to inspect |
-| --- | --- |
-| Palette cycle | Select A and F in turn. They share the first accent and highlight independently. |
-| Daily signal | Hover near a vertex. The tooltip reports its original index and value. The y bounds are explicitly 10 and 45. |
-| Energy mix | Verify slice labels and shares against 38, 28, 22, and 12. Move outside the circle to dismiss. |
-| Generation share | Hover each band. The profile spans 0–1 with varying contributions. |
-| Fine-line relief | Orbit below and above the sheet and inspect the signed heights. Shift + wheel zooms. |
-| Layered basin | The same 512 × 512 × 8 source supports both preview and full geometry. Move Section to 50%, orbit toward the cut, and inspect a band. Share flattens the top. Measure orbit runs 90 timed frames on the current device after six warm-up steps. |
-| Impulse trace | Look for the isolated spike at sample 510000. The reduction retains per-pixel extrema in temporal order. |
-| Perforated sheet | Look through the central hole, inspect its walls, and slice through its center. |
-
-## Rendering and limits
-
-The source under src/ splits the declaration API, shared lifecycle, line renderer, flat marks and WebGL2 renderer. Canvas 2D draws once per size change. Tooltips use a DOM overlay. WebGL2 keeps indexed top geometry and exposed banded walls resident. Camera changes use uniforms. Sections upload only the new face, and full-detail data remain on the CPU for nearest-sample inspection. Ray picking tests the displayed mesh, culls top candidates by row, and culls wall triangles with bounding boxes.
-
-Preview uses uniform grid subsampling and may lose a narrow peak. Any missing cell disables subsampling to preserve holes. Select Full grid on Layered basin for comparison. Picking returns the nearest original grid coordinates after intersecting the displayed surface. At changing top-layer boundaries, surface colors interpolate between vertices. This version supports one axis-aligned section. Data replacement and changing stack mode remount the figure. Palettes accept six-digit hex overrides. Viewport-driven GPU context eviction and live data patches remain outside this build.
-
-## Reproduce the sandbox test
-
-With a Chromium executable and Playwright for Python installed, start the modular gallery, then run:
-
-    CHROMIUM=/path/to/chromium python tests/browser.py
-
-The harness explicitly selects SwiftShader software rendering. It checks module loading, visible output, picking, stack percentages, zero-total gaps, log-scale validation, section changes, idle redraws, and teardown of 30 mounted charts. The JSON report records actual dimensions and browser version. First display starts after fixture generation and includes mount, a frame, and a pixel read. The harness exercises the gallery before timing, so these are warm-module timings. normalP50Ms and normalP95Ms measure animation callback intervals over 30 frames after four warm-up frames. These describe browser scheduling and may include queued GPU work. p50Ms and p95Ms use a separate orbit run with a synchronous single-pixel readback on every frame to force completion. meanPickMs averages 50 probes across the viewport. The gallery's Measure orbit button instead measures normal interactive frame intervals with no readback. Browser GPU memory residency is not measured.
-
-## Touch inspection
-
-Hover with a mouse to preview a value. Tap or click to pin a floating label inside the chart. The label stays after release and ignores pointer movement until another selection. Use × to dismiss it. Tapping a pie slice or its legend key outlines the slice and dims the others. Dragging a spatial chart or tapping empty space preserves the prior selection. Legend buttons toggle focus for pie slices, area series, and volume layers, including their exposed section faces. Embedders can call highlight(index) or highlight(null) on flat and spatial handles.
-
-On line and area charts, tap the bottom axis to intersect the profile at that x coordinate, or the left axis for x crossings at that y. Interpolation follows the axis scales. A horizontal segment appears as an interval. Gaps are excluded. The area readout uses cumulative upper boundaries, and a focused series limits the query to its boundary. For dense traces the readout lists the first 24 crossings per curve and reports the total.
-
-Run `node tests/intercepts.mjs` for numerical regression cases. Run `CHROMIUM=/path/to/chromium python tests/touch.py` to exercise the standalone gallery offline with touch input at 390 × 844.
-
-### Interaction build 0.2.1
-
-The gallery shows its build in the header. The shaded coordinate axes accept taps on the labels or the axis line. An ordinary click alone and a completed pointer tap both activate a selection. Small touch drift is tolerated. A real drag or cancelled gesture leaves the existing pin intact. A selected pie key pins the category value and share. As of 0.2.4, unselected pie slices draw at 60% opacity and unselected area series at 12%. The phone regression checks rendered slice opacity and the released readout, and accepts UAT_FILE to test an exact downloaded file.
-
-### Android interaction build 0.2.2
-
-For line, area, and pie charts, first finger contact commits the current inspection, including a tap on either axis. A scrolling gesture that begins on a 2D figure can therefore leave its starting value selected. Spatial charts continue to distinguish a tap from an orbit drag. Build 0.2.2 used a readout below the plot. Build 0.2.3 anchors it inside the plot and keeps the canvas dimensions stable. Legend buttons handle touch release as well as mouse and keyboard activation.
-
-Interaction details at the bottom of the gallery keeps the last ten input events, errors, and selection changes in the page. The trace stays local and is cleared by reloading. It can be included in a screenshot when reporting device-specific behavior. Chromium touch emulation exercises canceled touches and suppressed compatibility clicks. Physical Android behavior needs on-device verification.
-
-## Zoom and spatial selection · 0.2.5
-
-Tap a wireframe or volume to mark the intersection with the displayed surface, wall, slice, or floor. The ring is a selection annotation. It follows the world position through orbit, resize, and zoom, including when the selected location turns to the far side. The readout still reports the nearest source sample. Clearing the readout also removes the ring.
-
-Use +, −, Reset zoom, a two-finger pinch, or Shift/Ctrl + mouse wheel. Ordinary wheel input continues to scroll the page. Line and area zoom rescale both axes, with the pointer, pinch midpoint, or current selection as the zoom center when available. Pie zoom changes the radius. Spatial zoom changes camera magnification while preserving the orbit angle. For embedders, each handle exposes setZoom(factor), getZoom(), and zoomRange. A factor of 1 restores original magnification.
-
-Wireframes use topographic coloring by default. Low elevations are blue, middle elevations green, and high elevations pale sand, with fine contours at eighths of the displayed height range. The full input grid determines the scale before mesh subsampling. Set `wireframeColor: "monochrome"` to use the original single-ink rendering, or change it on a mounted wireframe with `setWireframeColor(mode)`.
+For runnable line, pie, area, wireframe, and volume declarations, see [the gallery examples](./cases.js). To serve the gallery from a checkout, run `npm start` and open [localhost:8080](http://localhost:8080).
