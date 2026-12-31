@@ -5,6 +5,7 @@ const modules = [
   "dist/line.js",
   "dist/intercepts.js",
   "dist/flat.js",
+  "dist/marks-data.js", "dist/marks.js",
   "dist/spatial.js",
   "dist/graph.js",
   "cases.js",

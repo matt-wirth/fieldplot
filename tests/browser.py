@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  page.goto('http://localhost:8080')
  page.wait_for_function("document.querySelector('#metrics').textContent.includes('vertices')")
  paths=page.evaluate("performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname)")
- assert '/dist/spatial.js' not in paths and '/dist/flat.js' not in paths
+ assert not set(paths).intersection({'/dist/spatial.js','/dist/flat.js','/dist/marks.js','/dist/marks-data.js'})
  for i in range(7):
   page.locator('nav button').nth(i).click()
   page.wait_for_function("document.querySelector('#plot canvas')?.width>0 && !['Preparing…',''].includes(document.querySelector('#metrics').textContent)")
@@ -54,6 +54,30 @@ with sync_playwright() as pw:
  const handles=[];for(let i=0;i<30;i++){const node=document.createElement('div');node.style.height='60px';host.append(node);handles.push(await mount(node,i%10===0?graph.volume([[1,2],[2,1]]):graph.line([i,2,1])))}
  await raf();await raf();const count=handles.reduce((s,h)=>s+h.stats.frames,0);await raf();await raf();if(count!==handles.reduce((s,h)=>s+h.stats.frames,0))throw Error('Thread idle redraw');handles.forEach(h=>h.dispose());if(host.querySelector('canvas'))throw Error('Thread disposal');
  host.remove();return {renderer:vendor,viewport:'640 x 400, DPR 1',samples:30,results};
+ }""")
+ # Each discrete chart must expose a visible, pinnable mark at display coordinates.
+ page.evaluate("""async()=>{
+   const {graph,mount}=await import('/dist/graph.js'), {cases}=await import('/cases.js');
+   const host=document.createElement('div');
+   host.style.cssText='width:440px;height:250px'; document.body.append(host);
+   const frame=()=>new Promise(requestAnimationFrame);
+   for(const sample of cases){
+     const spec=sample.make();
+     if(['pie','line','area','volume','wireframe'].includes(spec.kind))continue;
+     const chart=await mount(host,spec); await frame();
+     let hit;
+     for(let y=36;y<222&&!hit;y+=5)for(let x=54;x<414;x+=5){
+       const value=chart.pick(x,y);if(value){hit={x,y,value};break;}
+     }
+     if(!hit)throw Error('Missing mark: '+spec.kind);
+     const canvas=host.querySelector('canvas'), rect=canvas.getBoundingClientRect();
+     canvas.dispatchEvent(new MouseEvent('click',{clientX:rect.left+hit.x,clientY:rect.top+hit.y}));
+     if(host.querySelector('section output').textContent!==hit.value)throw Error('Incorrect pin: '+spec.kind);
+     chart.orbit?.(.3,.1);chart.setZoom(1.5);await frame();
+     const frames=chart.stats.frames;await frame();if(chart.stats.frames!==frames)throw Error('Idle redraw: '+spec.kind);
+     chart.dispose();if(host.childElementCount)throw Error('Disposal: '+spec.kind);
+   }
+   host.remove();
  }""")
  # Inspect the isolated spike in the rendered pixels, above both normal waves.
  page.locator('nav button').nth(5).click()

@@ -1,7 +1,10 @@
+import type { MarkFigure } from "./marks-data.js";
 export type Vec = readonly number[] | Float32Array | Float64Array;
 export type Grid = readonly Vec[];
 export type Axis = { min?: number; max?: number; scale?: "linear" | "log" };
 export type Options = {
+  bins?: number;
+  z?: Axis;
   x?: Axis;
   y?: Axis;
   mode?: "stack" | "share";
@@ -17,6 +20,7 @@ export type Areas = { x?: Vec; series: Series<Vec>[] };
 export type Surfaces = Grid | { x?: Vec; y?: Vec; series: Series<Grid>[] };
 export type Pie = { labels: string[]; values: Vec };
 export type Figure =
+  | MarkFigure
   | { kind: "line"; data: Lines; options: Options }
   | { kind: "pie"; data: Pie; options: Options }
   | { kind: "area"; data: Areas | Vec; options: Options }

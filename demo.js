@@ -64,7 +64,7 @@ async function select(i) {
   selected = i;
   const c = cases[i],
     surface = c.kind === "Volume",
-    spatial = surface || c.kind === "Wireframe";
+    spatial = surface || c.kind === "Wireframe" || c.kind.startsWith("3D");
   [...$("list").children].forEach((b, j) =>
     b.setAttribute("aria-current", String(i === j)),
   );
@@ -82,11 +82,14 @@ async function select(i) {
   $("plot").replaceChildren();
 
   $("metrics").textContent = "Preparing…";
-  $("help").textContent = spatial
-    ? "Drag to orbit · Pinch to zoom · Tap to mark a point"
-    : c.kind === "Pie"
-      ? "Tap a slice to pin its value"
-      : "Tap a sample or a shaded axis to pin its values";
+  $("help").textContent =
+    spatial
+      ? "Drag to orbit · Pinch to zoom · Tap to mark a point"
+      : c.kind === "Pie"
+        ? "Tap a slice to pin its value"
+        : ["Area", "Line"].includes(c.kind)
+          ? "Tap a sample or a shaded axis to pin its values"
+          : "Tap a mark to pin its value";
   try {
     const spec = c.make(Number($("detail").value), $("mode").value);
     const handle = await mount($("plot"), spec);
@@ -131,7 +134,10 @@ async function select(i) {
     };
     trace("Ready · " + c.name);
     const labels =
-      spec.data.series?.map((s) => s.name) ?? spec.data.labels ?? [];
+      handle.groups ??
+      spec.data.series?.map((s) => s.name) ??
+      spec.data.labels ??
+      [];
     let focus = null;
     function syncLegend(i) {
       focus = i;
@@ -164,11 +170,14 @@ async function select(i) {
     $("position").textContent = "100%";
     requestAnimationFrame(() => {
       if (token === version)
-        $("metrics").textContent = spatial
-          ? handle.stats.triangles.toLocaleString() + " triangles"
-          : handle.stats.vertices
-            ? handle.stats.vertices.toLocaleString() + " path vertices"
-            : "Canvas 2D";
+        $("metrics").textContent =
+          handle.stats.triangles !== undefined
+            ? handle.stats.triangles.toLocaleString() + " triangles"
+            : handle.stats.vertices
+              ? handle.stats.vertices.toLocaleString() + " path vertices"
+              : handle.stats.marks !== undefined
+                ? handle.stats.marks.toLocaleString() + " marks"
+                : "Canvas 2D";
     });
   } catch (e) {
     if (token === version) $("metrics").textContent = e.message;

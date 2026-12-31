@@ -148,3 +148,120 @@ export const cases = [
       ),
   },
 ];
+
+const quarters = ["Q1", "Q2", "Q3", "Q4"];
+const sales = { labels: quarters, values: [31, 48, 39, 57] };
+const regionalSales = {
+  labels: quarters,
+  series: [
+    { name: "North", values: [18, 25, 21, 30] },
+    { name: "South", values: [13, 23, 18, 27] },
+  ],
+};
+const x = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const y = [4, 6, 4, 8, 6, 9, 7, 10, 11, 8, 13, 12];
+const z = [2, 7, 3, 4, 8, 5, 9, 6, 3, 7, 4, 8];
+const size = [3, 7, 4, 16, 8, 12, 18, 9, 15, 5, 20, 10];
+const samples = Array.from(
+  { length: 240 },
+  (_, i) =>
+    Math.sin(i * 1.17) * 3 + Math.cos(i * 0.61) * 3 + Math.sin(i * 0.23) * 2,
+);
+const runs = {
+  series: [
+    { name: "A", values: [7, 8, 9, 9, 10, 11, 12, 18] },
+    { name: "B", values: [10, 11, 12, 13, 13, 14, 16] },
+    { name: "C", values: [6, 8, 10, 11, 12, 14, 15] },
+  ],
+};
+const activity = Array.from({ length: 8 }, (_, j) =>
+  Array.from({ length: 14 }, (_, i) =>
+    Math.round(20 + 18 * Math.sin(i * 0.45 + j * 0.55) * Math.cos(j * 0.35)),
+  ),
+);
+cases.push(
+  {
+    name: "Quarterly sales",
+    kind: "Bar",
+    unit: "4 quarters",
+    make: () => graph.bar(sales),
+  },
+  {
+    name: "Quarterly columns",
+    kind: "Column",
+    unit: "4 quarters",
+    make: () => graph.column(sales),
+  },
+  {
+    name: "Stacked regions",
+    kind: "Stacked bar",
+    unit: "2 regions",
+    make: () => graph.stackedBar(regionalSales),
+  },
+  {
+    name: "Clustered regions",
+    kind: "Clustered bar",
+    unit: "2 regions",
+    make: () => graph.clusteredBar(regionalSales),
+  },
+  {
+    name: "Regional bars in 3D",
+    kind: "3D bar",
+    unit: "2 × 4 bars",
+    make: () => graph.bar3d(regionalSales),
+  },
+  {
+    name: "Regional columns in 3D",
+    kind: "3D column",
+    unit: "2 × 4 columns",
+    make: () => graph.column3d(regionalSales),
+  },
+  {
+    name: "Paired readings",
+    kind: "Scatter",
+    unit: "12 observations",
+    make: () => graph.scatter({ x, y }),
+  },
+  {
+    name: "Spatial readings",
+    kind: "3D scatter",
+    unit: "12 observations",
+    make: () => graph.scatter3d({ x, y, z }),
+  },
+  {
+    name: "Weighted readings",
+    kind: "Bubble",
+    unit: "Area by size",
+    make: () => graph.bubble({ x, y, size }),
+  },
+  {
+    name: "Weighted spatial readings",
+    kind: "3D bubble",
+    unit: "Area by size",
+    make: () => graph.bubble3d({ x, y, z, size }),
+  },
+  {
+    name: "Run distributions",
+    kind: "Box",
+    unit: "3 groups",
+    make: () => graph.box(runs),
+  },
+  {
+    name: "Sample frequencies",
+    kind: "Histogram",
+    unit: "240 observations",
+    make: () => graph.histogram(samples, { bins: 12 }),
+  },
+  {
+    name: "Activity grid",
+    kind: "Heatmap",
+    unit: "8 × 14 cells",
+    make: () => graph.heatmap(activity),
+  },
+  {
+    name: "Daily area",
+    kind: "Area",
+    unit: "6 observations",
+    make: () => graph.area([18, 19, 17, 23, 28, 26]),
+  },
+);

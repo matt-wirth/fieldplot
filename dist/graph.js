@@ -1,4 +1,24 @@
+function declaration(kind) {
+    return (data, options = {})=>({
+            kind,
+            data,
+            options
+        });
+}
 export const graph = {
+    bar: declaration("bar"),
+    column: declaration("column"),
+    stackedBar: declaration("stackedBar"),
+    clusteredBar: declaration("clusteredBar"),
+    bar3d: declaration("bar3d"),
+    column3d: declaration("column3d"),
+    scatter: declaration("scatter"),
+    scatter3d: declaration("scatter3d"),
+    bubble: declaration("bubble"),
+    bubble3d: declaration("bubble3d"),
+    box: declaration("box"),
+    histogram: declaration("histogram"),
+    heatmap: declaration("heatmap"),
     line: (data, options = {})=>({
             kind: "line",
             data,
@@ -36,6 +56,6 @@ export async function mount(host, spec) {
         case "wireframe":
             return (await import("./spatial.js")).mountSpatial(host, spec.kind, spec.data, spec.options);
         default:
-            throw Error("Unknown chart kind");
+            return (await import("./marks.js")).mountMarks(host, spec);
     }
 }
