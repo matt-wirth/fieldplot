@@ -2,9 +2,9 @@
 
 A dependency-free TypeScript library for interactive charts and 3D height fields. Describe a figure with plain data, mount it in an element, and inspect it with a mouse or touchscreen.
 
-**[Download the interactive demo from main](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html)** · [Browse the demo source](https://github.com/matt-wirth/fieldplot/blob/main/demo.js)
+**[Open the interactive demo](https://matt-wirth.github.io/fieldplot/)** · [Download for offline use](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html) · [Browse the demo source](https://github.com/matt-wirth/fieldplot/blob/main/demo.js)
 
-Open the downloaded HTML in a browser. The complete gallery runs offline. Tap a value to pin it, tap a legend entry to highlight a series, or drag a 3D surface to orbit. The download follows the latest commit on `main` and requires repository access.
+Tap a value to pin it, tap a legend entry to highlight a series, or drag a 3D surface to orbit. The public gallery updates after each successful deployment from `main`.
 
 ![Orbiting the Fine-line relief example, with elevation colors and a wire mesh](docs/relief-preview.gif)
 
