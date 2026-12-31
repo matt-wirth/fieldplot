@@ -1,14 +1,14 @@
 # Fieldplot
 
-Fieldplot is a dependency-free TypeScript library for interactive 2D charts and 3D surfaces. Tap an axis to find where a signal crosses a threshold, or slice through a layered surface to inspect what lies beneath. Both use the same API. Describe the figure with data and optional settings, then mount it in a web page.
+Fieldplot is a dependency-free TypeScript library for interactive 2D charts and 3D surfaces. It loads the renderer each chart needs. A line chart uses Canvas 2D. A layered surface uses WebGL2 and supports orbiting, zooming, and cross sections.
 
-**[Download the interactive demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html)** and open the HTML in your browser. The gallery runs offline, including on a phone.
+[Download the interactive demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html) and open it in your browser. It runs offline on desktop and mobile.
 
-![Fine-line relief rotating to reveal the shape of an elevation-colored wireframe](docs/relief-preview.gif)
+![Rotating wireframe with ridges and valleys colored by elevation](docs/relief-preview.gif)
 
-## From data to an explorable chart
+## Line charts
 
-Give the host element a height. For a line, an array of readings is enough: Fieldplot uses the sample indices for x and fits the axes to the data.
+Give the chart element a height and pass `graph.line` an array of readings. Fieldplot uses the sample index for x and fits the axes to the data.
 
 ```html
 <div id="signal" style="height: 18rem"></div>
@@ -21,9 +21,13 @@ Give the host element a height. For a line, an array of readings is enough: Fiel
 </script>
 ```
 
-Tap a point to pin its value. Tap the bottom axis to read the line between samples, or tap the left axis to find where the line crosses a threshold. Those interactions come with the chart.
+Tap a point to pin its value. Tap the x-axis to read an interpolated value, or the y-axis to find where the line crosses that level. To compare charts on the same scale, pass `{ y: { min: 10, max: 45 } }` as the second argument to `graph.line`.
 
-When the data has another dimension, the declaration follows its shape. A wireframe takes a rectangular grid of heights, one row per y coordinate. A volume takes named grids of layer thicknesses. For example, these two layers share the same four sample locations:
+For line-only embeds, import `mountLine` from `./dist/line.js`. The renderer keeps the minimum and maximum in each pixel column, so a spike one sample wide stays visible even in the gallery’s million-sample trace.
+
+## Surfaces and volumes
+
+`graph.wireframe` takes a grid of heights, with one row per y coordinate. Color shows elevation. For a solid with several layers, pass `graph.volume` a grid of thicknesses for each layer.
 
 ```js
 const basin = graph.volume({
@@ -34,18 +38,12 @@ const basin = graph.volume({
 }, { mode: "stack" });
 ```
 
-Stack mode shows total thickness. Switch to `mode: "share"` to see how much each layer contributes at each location. In the gallery’s **Layered basin**, move **Section** halfway across and drag to orbit. The exposed face lets you inspect a layer that would otherwise be buried.
+In stack mode, the top surface shows the total thickness. Use `mode: "share"` to compare proportions at each location. In the **Layered basin** demo, drag the **Section** slider to expose the layers. Drag the plot to orbit. The mesh stays on the GPU as the camera moves. Switch to the full grid to inspect details the coarser preview may miss.
 
-## What stays small
+## Color
 
-- **Load just the renderer you use.** Lines, pies, and areas use Canvas 2D. Mounting a line never loads the WebGL renderer. A line-only embed can import `mountLine` directly from `./dist/line.js`.
-- **Keep spikes visible in dense traces.** The line renderer retains extrema within each pixel column. Open **Impulse trace** to see a single-sample spike among a million readings.
-- **Reuse geometry while orbiting.** The 3D renderer keeps the mesh on the GPU and updates the camera as you drag. A coarser preview can smooth away narrow features. The gallery lets you compare it with the full grid on the same eight-layer dataset.
+Set `palette: [background, foreground, ...accents]` or omit it to use the default theme. Categories use accents in order. With five accents, the sixth category uses the first color again. Wireframes blend the accents from low to high elevation.
 
-## Defaults and overrides
+## Run the gallery
 
-Axes fit the data by default. Pass options such as `{ y: { min: 10, max: 45 } }` when several line charts need a common scale. Wireframes color by elevation by default, so ridges and depressions are visible before you move the camera.
-
-Themes use `palette: [background, foreground, ...accents]`. Omit it for the default theme. Categories take accents in order and cycle only when they run out. Elevation instead blends through the accents from low to high.
-
-For runnable line, pie, area, wireframe, and volume declarations, see [the gallery examples](./cases.js). To serve the gallery from a checkout, run `npm start` and open [localhost:8080](http://localhost:8080).
+Run `npm start` from the repository and open [localhost:8080](http://localhost:8080). The [gallery examples](./cases.js) include line, pie, area, wireframe, and volume charts.
