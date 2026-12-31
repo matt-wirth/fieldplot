@@ -67,7 +67,11 @@ with sync_playwright() as pw:
      const chart=await mount(host,spec); await frame();
      let hit;
      for(let y=36;y<222&&!hit;y+=5)for(let x=54;x<414;x+=5){
-       const value=chart.pick(x,y);if(value){hit={x,y,value};break;}
+       const value=chart.pick(x,y);
+       // Synthetic mouse events round client coordinates. Pick inside a face.
+       if(value && [[-1,-1],[-1,1],[1,-1],[1,1]].every(([dx,dy])=>chart.pick(x+dx,y+dy)===value)){
+         hit={x,y,value};break;
+       }
      }
      if(!hit)throw Error('Missing mark: '+spec.kind);
      const canvas=host.querySelector('canvas'), rect=canvas.getBoundingClientRect();

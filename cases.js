@@ -3,6 +3,15 @@ const wave = (x, y) =>
   0.72 * Math.exp(-3 * (x * x + y * y)) +
   0.19 * Math.cos(6 * x - 3 * y) * Math.exp(-1.5 * (x * x + y * y)) +
   0.12 * Math.sin(6 * y);
+const generation = {
+  series: ["Solar", "Wind", "Hydro"].map((name, k) => ({
+    name,
+    values: Array.from({ length: 48 }, (_, i) =>
+      Math.round(10 + 8 * Math.sin(i / (6 + k) + k * 2)),
+    ),
+  })),
+};
+
 export const cases = [
   {
     name: "Daily signal",
@@ -28,21 +37,10 @@ export const cases = [
       }),
   },
   {
-    name: "Generation share",
-    kind: "Area",
+    name: "Area ratio",
+    kind: "Area ratio",
     unit: "3 series · 48 samples",
-    make: () =>
-      graph.area(
-        {
-          series: ["Solar", "Wind", "Hydro"].map((name, k) => ({
-            name,
-            values: Array.from({ length: 48 }, (_, i) =>
-              Math.round(10 + 8 * Math.sin(i / (6 + k) + k * 2)),
-            ),
-          })),
-        },
-        { mode: "share" },
-      ),
+    make: () => graph.areaRatio(generation),
   },
   {
     name: "Fine-line relief",
@@ -196,13 +194,13 @@ cases.push(
     name: "Stacked regions",
     kind: "Stacked bar",
     unit: "2 regions",
-    make: () => graph.stackedBar(regionalSales),
+    make: () => graph.bar(regionalSales, { mode: "stack" }),
   },
   {
     name: "Clustered regions",
     kind: "Clustered bar",
     unit: "2 regions",
-    make: () => graph.clusteredBar(regionalSales),
+    make: () => graph.bar(regionalSales, { mode: "cluster" }),
   },
   {
     name: "Regional bars in 3D",
@@ -259,9 +257,39 @@ cases.push(
     make: () => graph.heatmap(activity),
   },
   {
-    name: "Daily area",
+    name: "Area",
     kind: "Area",
     unit: "6 observations",
     make: () => graph.area([18, 19, 17, 23, 28, 26]),
+  },
+  {
+    name: "Stacked area",
+    kind: "Stacked area",
+    unit: "3 series · 48 samples",
+    make: () => graph.areaStacked(generation),
+  },
+  {
+    name: "Stacked columns",
+    kind: "Column",
+    unit: "2 regions",
+    make: () => graph.column(regionalSales, { mode: "stack" }),
+  },
+  {
+    name: "Clustered columns",
+    kind: "Column",
+    unit: "2 regions",
+    make: () => graph.column(regionalSales, { mode: "cluster" }),
+  },
+  {
+    name: "Stacked 3D bars",
+    kind: "3D bar",
+    unit: "2 regions",
+    make: () => graph.bar3d(regionalSales, { mode: "stack" }),
+  },
+  {
+    name: "Stacked 3D columns",
+    kind: "3D column",
+    unit: "2 regions",
+    make: () => graph.column3d(regionalSales, { mode: "stack" }),
   },
 );

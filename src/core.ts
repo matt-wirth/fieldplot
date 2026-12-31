@@ -7,7 +7,7 @@ export type Options = {
   z?: Axis;
   x?: Axis;
   y?: Axis;
-  mode?: "stack" | "share";
+  mode?: "stack" | "share" | "cluster";
   palette?: readonly string[];
   /** Legacy accents-only option. */
   colors?: string[];

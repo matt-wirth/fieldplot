@@ -87,7 +87,7 @@ async function select(i) {
       ? "Drag to orbit · Pinch to zoom · Tap to mark a point"
       : c.kind === "Pie"
         ? "Tap a slice to pin its value"
-        : ["Area", "Line"].includes(c.kind)
+        : ["Area", "Stacked area", "Area ratio", "Line"].includes(c.kind)
           ? "Tap a sample or a shaded axis to pin its values"
           : "Tap a mark to pin its value";
   try {

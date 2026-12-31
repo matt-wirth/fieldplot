@@ -106,7 +106,7 @@ with sync_playwright() as pw:
     w,h=dims();tap(w/2,h-3)
     assert "Wind · 28" in readout.inner_text()
     page.get_by_role("button",name="Reset zoom").tap()
-    example("Generation share")
+    example("Area ratio")
     verify_focus("Wind")
     legend("Wind").tap();w,h=dims();tap(48+.4*(w-64),h-10)
     assert "Wind upper edge" in readout.inner_text() and "Solar" not in readout.inner_text()

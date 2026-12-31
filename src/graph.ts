@@ -41,6 +41,16 @@ export const graph = {
     data,
     options,
   }),
+  areaStacked: (data: Areas, options: Options = {}): Figure => ({
+    kind: "area",
+    data,
+    options: { ...options, mode: "stack" },
+  }),
+  areaRatio: (data: Areas, options: Options = {}): Figure => ({
+    kind: "area",
+    data,
+    options: { ...options, mode: "share" },
+  }),
   wireframe: (data: Surfaces, options: Options = {}): Figure => ({
     kind: "wireframe",
     data,

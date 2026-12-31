@@ -169,12 +169,14 @@ export function makeScene(spec) {
         }, (_, i)=>String(i));
         if (labels.length !== n) throw Error("Category and value lengths differ");
         groups = single ? labels : series.map((s)=>s.name);
+        const stack = kind === "stackedBar" || kind !== "clusteredBar" && options.mode === "stack";
+        const cluster = !stack && !spatial && series.length > 1;
         const neg = new Float64Array(n), pos = new Float64Array(n);
         let lo = 0, hi = 0;
         for (const s of series){
             paired(s.values, n);
             s.values.forEach((v, i)=>{
-                const end = kind === "stackedBar" ? (v < 0 ? neg : pos)[i] += v : v;
+                const end = stack ? (v < 0 ? neg : pos)[i] += v : v;
                 lo = Math.min(lo, end);
                 hi = Math.max(hi, end);
             });
@@ -188,14 +190,14 @@ export function makeScene(spec) {
         ], horizontal ? options.x : options.y);
         axes[horizontal ? 0 : 1] = value.ticks;
         axes[horizontal ? 1 : 0] = labels;
-        if (spatial) axes[2] = groups;
+        if (spatial && !stack) axes[2] = groups;
         series.forEach((s, j)=>s.values.forEach((v, i)=>{
-                const stack = kind === "stackedBar", cluster = kind === "clusteredBar", acc = v < 0 ? neg : pos;
+                const acc = v < 0 ? neg : pos;
                 const start = stack ? acc[i] : 0, end = start + v;
                 if (stack) acc[i] = end;
                 const from = (i + 0.12 + (cluster ? 0.76 * j / series.length : 0)) / n;
                 const to = from + 0.76 / (n * (cluster ? series.length : 1));
-                const front = (j + 0.1) / series.length, back = (j + 0.9) / series.length;
+                const front = stack ? 0.1 : (j + 0.1) / series.length, back = stack ? 0.9 : (j + 0.9) / series.length;
                 const a = horizontal ? p(value.at(start), from, front) : p(from, value.at(start), front);
                 const b = horizontal ? p(value.at(end), to, back) : p(to, value.at(end), back);
                 mark(spatial ? "block" : "rect", a, b, single ? i : j, [

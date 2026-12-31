@@ -34,6 +34,22 @@ export const graph = {
             data,
             options
         }),
+    areaStacked: (data, options = {})=>({
+            kind: "area",
+            data,
+            options: {
+                ...options,
+                mode: "stack"
+            }
+        }),
+    areaRatio: (data, options = {})=>({
+            kind: "area",
+            data,
+            options: {
+                ...options,
+                mode: "share"
+            }
+        }),
     wireframe: (data, options = {})=>({
             kind: "wireframe",
             data,

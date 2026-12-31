@@ -30,3 +30,29 @@ assert.equal(points[1].radius / points[0].radius, 2);
 assert.throws(() => makeScene(graph.heatmap([[1, 2], [3]])));
 assert.throws(() => makeScene(graph.scatter3d({ x: [1], y: [2], z: [] })));
 assert.throws(() => makeScene(graph.histogram([], { bins: 4 })));
+
+const groups = {
+  series: [
+    { name: "A", values: [2, -3] },
+    { name: "B", values: [4, -1] },
+  ],
+};
+for (const kind of ["bar", "column", "bar3d", "column3d"]) {
+  const axis = kind.startsWith("bar") ? 0 : 1;
+  const scene = makeScene(graph[kind](groups, { mode: "stack" }));
+  const [a, b, c, d] = scene.marks;
+  assert.equal(a.b[axis], c.a[axis]);
+  assert.equal(b.b[axis], d.a[axis]);
+  assert.equal(a.a[2], c.a[2]);
+  const cluster = makeScene(graph[kind](groups, { mode: "cluster" }));
+  const offset = scene.spatial ? 2 : 1 - axis;
+  assert.ok(cluster.marks[0].b[offset] <= cluster.marks[2].a[offset]);
+}
+assert.deepEqual(
+  graph.areaStacked(groups),
+  graph.area(groups, { mode: "stack" }),
+);
+assert.deepEqual(
+  graph.areaRatio(groups),
+  graph.area(groups, { mode: "share" }),
+);
