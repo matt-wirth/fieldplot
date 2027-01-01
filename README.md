@@ -2,7 +2,7 @@
 
 Fieldplot is a dependency-free TypeScript library for interactive 2D charts and 3D surfaces. Pass an array to `graph.line` and you get a chart with fitted axes, zoom, and tap-to-inspect. The modules for that chart total 8.0 KiB gzipped. Wireframes and volumes load WebGL on demand. Discrete charts, including 3D bars and points, use Canvas.
 
-[Download the interactive demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html) and open it in your browser. It runs offline on desktop and mobile.
+[API reference](./docs/api.md) · [Download the interactive demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html) and open it in your browser. It runs offline on desktop and mobile.
 
 The function names the chart type. Use `mode` for its layout and `dimensions: 3` for 3D bars, columns, scatterplots, and bubbles.
 
