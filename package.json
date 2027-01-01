@@ -1,24 +1,41 @@
 {
   "name": "fieldplot",
   "version": "0.2.7",
-  "private": true,
   "license": "BSD-3-Clause",
   "type": "module",
   "scripts": {
     "build": "node build.mjs && node standalone.mjs",
-    "start": "node serve.mjs"
+    "start": "node serve.mjs",
+    "types": "tsc --declaration --emitDeclarationOnly --noEmit false --outDir dist",
+    "prepack": "npm run build && npm run types"
   },
   "engines": {
     "node": ">=24"
   },
   "exports": {
     ".": {
-      "types": "./src/graph.ts",
+      "types": "./dist/graph.d.ts",
       "default": "./dist/graph.js"
     },
     "./line": {
-      "types": "./src/line.ts",
+      "types": "./dist/line.d.ts",
       "default": "./dist/line.js"
     }
+  },
+  "description": "Interactive 2D charts and 3D surfaces for the browser.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/matt-wirth/fieldplot.git"
+  },
+  "homepage": "https://github.com/matt-wirth/fieldplot#readme",
+  "bugs": {
+    "url": "https://github.com/matt-wirth/fieldplot/issues"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }

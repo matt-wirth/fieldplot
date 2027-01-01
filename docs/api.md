@@ -176,3 +176,7 @@ python tests/touch.py
 ```
 
 The shell commands above use POSIX syntax. To use an existing Chromium installation, set `CHROMIUM` to its executable path. The browser harness writes `benchmarks.json`. The touch suite opens the standalone HTML directly and exercises phone-sized touch input offline.
+
+### Pack an npm release
+
+With Node.js 24 or later, run `npm ci` and `npm pack` from the repository root. Packing rebuilds the browser modules and TypeScript declarations. To test the release locally, install the resulting tarball in a separate application with `npm install /path/to/fieldplot-0.2.7.tgz`.
