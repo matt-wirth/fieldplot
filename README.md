@@ -2,11 +2,11 @@
 
 Fieldplot is a dependency-free TypeScript library for interactive charts in the browser. Tap a line to inspect a sample, select a contour to read its elevation, or cut through a volume to inspect its layers. Charts redraw on demand. A single-series line loads 8.0 KiB of gzipped JavaScript. Wireframes and volumes load their WebGL2 renderer separately.
 
-[Download the offline demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html) · [API reference](./docs/api.md) · [Rendering benchmarks](#rendering-performance)
+**[Open the interactive demo](https://matt-wirth.github.io/fieldplot/)** · [Download the offline demo](https://github.com/matt-wirth/fieldplot/raw/refs/heads/main/Fieldplot-UAT.html) · [API reference](./docs/api.md) · [Rendering benchmarks](#rendering-performance)
 
 ## Quick start
 
-Open the downloaded HTML file in a browser to try the gallery. To run it from source, use Node.js 24 or later:
+The live gallery updates on each push to `main`. For offline use, download the HTML file and open it in a browser. To run it from source, use Node.js 24 or later:
 
 ```sh
 git clone https://github.com/matt-wirth/fieldplot.git
