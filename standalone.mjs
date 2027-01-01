@@ -36,4 +36,5 @@ const html = readFileSync("index.html", "utf8")
       JSON.stringify({ imports }) +
       '</script><script type="module">import "fieldplot/demo.js"</script>',
   );
-writeFileSync("Fieldplot-UAT.html", html);
+const notice = readFileSync("LICENSE", "utf8").trimEnd();
+writeFileSync("Fieldplot-UAT.html", html.replace("</html>", () => `<!--\n${notice}\n-->\n</html>`));

@@ -102,4 +102,4 @@ Run `npm run build` after editing the TypeScript source or gallery. It regenerat
 
 ## License
 
-This repository currently has no license file.
+[BSD 3-Clause License](./LICENSE).
